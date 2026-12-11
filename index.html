@@ -384,6 +384,16 @@
             
             <!-- 우측 버튼바: 모바일에서는 자동 줄바꿈(flex-wrap)으로 버튼 겹침 원천 차단 -->
             <div class="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200 w-full xl:w-auto">
+                <div class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
+                    <button id="undo-btn" type="button" disabled class="px-2 py-1 bg-white text-zinc-900 border border-stone-200/80 rounded-lg text-xs font-extrabold hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm flex items-center gap-1 whitespace-nowrap" title="실행 취소 (Ctrl+Z)">
+                        <i data-lucide="undo-2" class="w-3.5 h-3.5 text-zinc-800 shrink-0"></i>
+                        <span class="hidden sm:inline">되돌리기</span>
+                    </button>
+                    <button id="redo-btn" type="button" disabled class="px-2 py-1 bg-white text-zinc-900 border border-stone-200/80 rounded-lg text-xs font-extrabold hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm flex items-center gap-1 whitespace-nowrap" title="다시 실행 (Ctrl+Y)">
+                        <i data-lucide="redo-2" class="w-3.5 h-3.5 text-zinc-800 shrink-0"></i>
+                        <span class="hidden sm:inline">다시실행</span>
+                    </button>
+                </div>
                 <div class="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200">
                     <button id="open-install-modal-btn" type="button" class="px-2.5 py-1 bg-white text-zinc-900 border border-stone-200/80 rounded-lg text-xs font-extrabold hover:bg-stone-50 transition shadow-sm flex items-center gap-1 whitespace-nowrap" title="스마트폰 홈 화면이나 PC 바탕화면에 포이무비 앱을 설치합니다">
                         <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-700 shrink-0"></i>
@@ -1426,6 +1436,20 @@
                                 </button>
                             </div>
                         </div>
+                        <!-- 다중 선택 일괄 작업 바 (1개 이상 선택 시 자동 표시) -->
+                        <div id="batch-slide-action-bar" class="hidden mb-3 p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-400 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span id="batch-selected-count" class="px-2.5 py-1 rounded-lg bg-emerald-800 text-white text-xs font-extrabold whitespace-nowrap">0개 선택됨</span>
+                                <button id="batch-toggle-all-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-950 border border-emerald-300 text-xs font-extrabold transition whitespace-nowrap">전체 선택</button>
+                                <button id="batch-clear-sel-btn" type="button" class="px-2 py-1 rounded-lg bg-white hover:bg-stone-100 text-zinc-700 border border-stone-300 text-xs font-bold transition whitespace-nowrap">선택 해제</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button id="batch-move-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-zinc-900 border border-emerald-300 text-xs font-extrabold transition whitespace-nowrap" title="선택한 컷들을 묶어서 원하는 번호 자리로 한 번에 이동합니다">↕ 번호로 묶음 이동</button>
+                                <button id="batch-session-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-zinc-900 border border-emerald-300 text-xs font-extrabold transition whitespace-nowrap" title="선택한 컷들을 특정 프로그램 회기에 한 번에 배정합니다">🗂 회기 일괄 배정</button>
+                                <button id="batch-duration-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-zinc-900 border border-emerald-300 text-xs font-extrabold transition whitespace-nowrap" title="선택한 컷들의 재생 시간을 한 번에 변경합니다">⏱ 시간 일괄 변경</button>
+                                <button id="batch-delete-btn" type="button" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold transition whitespace-nowrap shadow-sm" title="선택한 컷들을 한 번에 삭제합니다 (Ctrl+Z로 복구 가능)">🗑 선택 삭제</button>
+                            </div>
+                        </div>
                         <div id="storyboard-container" class="space-y-3 pb-4">
                             <!-- JS 동적 렌더링 -->
                         </div>
@@ -1799,6 +1823,38 @@
 
             <div class="pt-1 flex justify-end">
                 <button id="cancel-new-project-btn" type="button" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-zinc-800 text-xs font-extrabold transition">취소</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달: 영상 추출 완료 결과 미리보기 및 모바일 공유 -->
+    <div id="export-result-modal" class="fixed inset-0 bg-stone-900/75 backdrop-blur-sm z-[170] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-xl p-5 sm:p-6 shadow-2xl animate-fade-up border border-stone-300 flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-lg sm:text-xl font-extrabold text-zinc-950 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-base">🎬</span>
+                    영상이 완성되었습니다!
+                </h3>
+                <button id="close-export-result-modal-btn" type="button" class="text-zinc-500 hover:text-zinc-900 p-1 rounded-lg hover:bg-stone-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p id="export-result-meta" class="text-xs sm:text-sm text-zinc-700 font-bold mb-3 bg-stone-100 border border-stone-200 rounded-xl px-3 py-2">
+                파일 준비 완료
+            </p>
+            <div class="w-full rounded-xl overflow-hidden bg-zinc-950 border border-stone-300 shadow-inner mb-4 flex items-center justify-center">
+                <video id="export-result-video" controls playsinline class="w-full max-h-[46vh] object-contain"></video>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-stone-200">
+                <button id="export-result-download-btn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-black text-white font-extrabold text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="download" class="w-4 h-4"></i> 기기에 저장
+                </button>
+                <button id="export-result-share-btn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="share-2" class="w-4 h-4"></i> 카톡·에어드롭 공유
+                </button>
+                <button id="export-result-close-btn" type="button" class="px-4 py-2.5 rounded-xl border-2 border-stone-300 text-zinc-900 font-extrabold text-xs sm:text-sm hover:bg-stone-100 transition whitespace-nowrap">
+                    닫기
+                </button>
             </div>
         </div>
     </div>
@@ -3629,6 +3685,10 @@
                         phrase: img.phrase,
                         duration: img.duration,
                         fitMode: img.fitMode || 'auto',
+                        focalY: img.focalY || 'center',
+                        trimStart: Number(img.trimStart) || 0,
+                        trimEnd: img.trimEnd !== undefined && img.trimEnd !== null ? Number(img.trimEnd) : null,
+                        sourceDuration: img.sourceDuration !== undefined && img.sourceDuration !== null ? Number(img.sourceDuration) : null,
                         timedSubtitles: Array.isArray(img.timedSubtitles) ? img.timedSubtitles.map(ts => ({
                             id: ts.id || `ts_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                             startSec: Number(ts.startSec) || 0,
@@ -3656,6 +3716,10 @@
                 phrase: img.phrase || '',
                 duration: Number(img.duration) || 4,
                 fitMode: img.fitMode || 'auto',
+                focalY: img.focalY || 'center',
+                trimStart: Number(img.trimStart) || 0,
+                trimEnd: img.trimEnd !== undefined && img.trimEnd !== null ? Number(img.trimEnd) : null,
+                sourceDuration: img.sourceDuration !== undefined && img.sourceDuration !== null ? Number(img.sourceDuration) : null,
                 timedSubtitles: Array.isArray(img.timedSubtitles) ? img.timedSubtitles.map(ts => ({
                     id: String(ts.id || ''),
                     startSec: Number(ts.startSec) || 0,
@@ -4779,6 +4843,10 @@
                     phrase: meta.phrase !== undefined ? meta.phrase : '',
                     duration: Number(meta.duration) || 4,
                     fitMode: meta.fitMode || (matchedLocal && matchedLocal.fitMode) || 'auto',
+                    focalY: meta.focalY || (matchedLocal && matchedLocal.focalY) || 'center',
+                    trimStart: meta.trimStart !== undefined ? Number(meta.trimStart) : (matchedLocal && matchedLocal.trimStart !== undefined ? Number(matchedLocal.trimStart) : 0),
+                    trimEnd: meta.trimEnd !== undefined && meta.trimEnd !== null ? Number(meta.trimEnd) : (matchedLocal && matchedLocal.trimEnd !== undefined ? matchedLocal.trimEnd : null),
+                    sourceDuration: meta.sourceDuration !== undefined && meta.sourceDuration !== null ? Number(meta.sourceDuration) : (matchedLocal && matchedLocal.sourceDuration !== undefined ? matchedLocal.sourceDuration : null),
                     timedSubtitles: Array.isArray(meta.timedSubtitles) ? meta.timedSubtitles : (matchedLocal && Array.isArray(matchedLocal.timedSubtitles) ? matchedLocal.timedSubtitles : []),
                     videoMuted: Boolean(meta.videoMuted),
                     bgmPaused: Boolean(meta.bgmPaused !== undefined ? meta.bgmPaused : (matchedLocal && matchedLocal.bgmPaused)),
@@ -7390,7 +7458,7 @@
                 ctx.drawImage(videoBlurCanvas, 0, 0, cw, ch);
             } else {
                 if (blurStyle === 'clear') {
-                    drawCoverImage(ctx, mediaObj.mediaElement, cw, ch);
+                    drawCoverImage(ctx, mediaObj.mediaElement, cw, ch, 0, 0, mediaObj.focalY || 'center');
                     ctx.fillStyle = sceneType === 'slide' ? 'rgba(14, 12, 10, 0.32)' : 'rgba(10, 12, 15, 0.20)';
                     ctx.fillRect(0, 0, cw, ch);
                 } else {
@@ -7432,6 +7500,19 @@
             ctx.restore();
         }
 
+        function getVideoTrimBounds(mediaObj) {
+            const vid = mediaObj && mediaObj.mediaElement;
+            const rawFromEl = (vid && Number.isFinite(vid.duration) && vid.duration > 0) ? vid.duration : 0;
+            const rawDur = Math.max(0.5, rawFromEl || Number(mediaObj && mediaObj.sourceDuration) || Number(mediaObj && mediaObj.duration) || 4);
+            const trimStart = Math.max(0, Math.min(rawDur - 0.3, Number(mediaObj && mediaObj.trimStart) || 0));
+            const explicitEnd = Number(mediaObj && mediaObj.trimEnd);
+            const trimEnd = (Number.isFinite(explicitEnd) && explicitEnd > trimStart + 0.25)
+                ? Math.min(rawDur, explicitEnd)
+                : rawDur;
+            const clipSpan = Math.max(0.3, trimEnd - trimStart);
+            return { rawDur, trimStart, trimEnd, clipSpan };
+        }
+
         function renderSlideImage(ctx, mediaObj, cw, ch, elapsed, alpha, extraScale = 1.0) {
             ctx.save();
             ctx.globalAlpha = alpha;
@@ -7439,8 +7520,8 @@
             if (mediaObj.type === 'video' && isPlayableVideoElement(mediaObj.mediaElement)) {
                 const vid = mediaObj.mediaElement;
                 mountVideoInDecoderStage(vid);
-                const vidDur = Math.max(0.5, vid.duration || mediaObj.duration || 4);
-                const targetVidT = elapsed % vidDur;
+                const { trimStart, clipSpan } = getVideoTrimBounds(mediaObj);
+                const targetVidT = trimStart + (elapsed % clipSpan);
                 if (!state.isPlaying && !state.isRecording) {
                     if (!vid.paused) vid.pause();
                     if (!vid.seeking && Math.abs((vid.currentTime || 0) - targetVidT) > 0.06) {
@@ -7510,7 +7591,7 @@
             ctx.restore();
         }
 
-        function drawCoverImage(ctx, media, cw, ch, targetX = 0, targetY = 0) {
+        function drawCoverImage(ctx, media, cw, ch, targetX = 0, targetY = 0, focalY = 'center') {
             const mediaW = media.videoWidth || media.width || cw;
             const mediaH = media.videoHeight || media.height || ch;
             const mediaRatio = mediaW / mediaH;
@@ -7521,7 +7602,8 @@
                 offsetX = targetX + (cw - drawW) / 2;
             } else {
                 drawH = cw / mediaRatio;
-                offsetY = targetY + (ch - drawH) / 2;
+                const focalRatio = focalY === 'top' ? 0.12 : (focalY === 'bottom' ? 0.88 : 0.5);
+                offsetY = targetY + (ch - drawH) * focalRatio;
             }
             ctx.drawImage(media, offsetX, offsetY, drawW, drawH);
         }
@@ -7573,7 +7655,7 @@
 
             // 1) 사용자가 명시적으로 '화면 꽉 채우기(cover)'를 선택한 경우
             if (effFitMode === 'cover') {
-                drawCoverImage(ctx, media, cw, ch, 0, 0);
+                drawCoverImage(ctx, media, cw, ch, 0, 0, mediaObj.focalY || 'center');
                 return;
             }
 
@@ -7600,7 +7682,7 @@
             }
 
             if (style === 'cinema') {
-                drawCoverImage(ctx, media, cw, ch, 0, 0);
+                drawCoverImage(ctx, media, cw, ch, 0, 0, mediaObj.focalY || 'center');
                 return;
             }
 
@@ -9912,22 +9994,30 @@
                     if (img.type === 'video' && isPlayableVideoElement(img.mediaElement) && !img.mediaElement.paused) img.mediaElement.pause();
                 });
                 const videoBlob = new Blob(chunks, { type: options.mimeType });
+                const exportFileName = `포이무비_영상_${Date.now()}.${ext}`;
                 const dlUrl = URL.createObjectURL(videoBlob);
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = dlUrl;
-                a.download = `포이무비_영상_${Date.now()}.${ext}`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+
+                if (window._lastExportedVideo && window._lastExportedVideo.url) {
+                    try { URL.revokeObjectURL(window._lastExportedVideo.url); } catch (e) {}
+                }
+                window._lastExportedVideo = {
+                    blob: videoBlob,
+                    url: dlUrl,
+                    fileName: exportFileName,
+                    mimeType: options.mimeType || 'video/mp4',
+                    sizeBytes: videoBlob.size
+                };
+
+                // 자동 다운로드 1회 실행 후 결과 미리보기·공유 모달 표시
+                triggerExportedVideoDownload();
 
                 state.isRecording = false;
                 elements.loadingOverlay.style.display = 'none';
                 elements.exportBtn.disabled = false;
                 drawFrame(0);
+                openExportResultModal(window._lastExportedVideo);
                 if (currentUser) saveProjectToDB('final');
-                else showToast("고화질 영상이 기기에 다운로드되었습니다.");
+                else showToast("영상이 완성되었습니다! 미리보기 창에서 확인하거나 바로 공유할 수 있습니다.");
             };
             
             if (isProceduralBgm(elements.bgmSelect.value)) {
@@ -10036,6 +10126,10 @@
                                 rawFile: primed.rawFile || file,
                                 effect: 'none',
                                 fitMode: state.defaultVideoFitMode || 'auto',
+                                focalY: 'center',
+                                trimStart: 0,
+                                trimEnd: primed.duration,
+                                sourceDuration: primed.duration,
                                 timedSubtitles: [],
                                 phrase: '',
                                 duration: primed.duration
@@ -10760,6 +10854,409 @@
             lucide.createIcons();
         }
 
+        // =========================================================================
+        // v21 핵심 편집 엔진: 실행 취소/다시 실행(Undo/Redo), 다중 선택 일괄 처리, 결과 미리보기·공유
+        // =========================================================================
+        const MAX_UNDO_HISTORY = 25;
+        let undoStack = [];
+        let redoStack = [];
+        let isRestoringUndoSnapshot = false;
+        let lastDebouncedUndoKey = '';
+        let lastDebouncedUndoTime = 0;
+        const selectedSlideIdSet = new Set();
+
+        function cloneSlideForUndo(img) {
+            return {
+                ...img,
+                timedSubtitles: Array.isArray(img.timedSubtitles) ? img.timedSubtitles.map(ts => ({ ...ts })) : [],
+                subtitlePos: img.subtitlePos ? { ...img.subtitlePos } : null
+            };
+        }
+
+        function captureUndoSnapshot(label = '편집') {
+            return {
+                label,
+                images: (state.images || []).map(cloneSlideForUndo),
+                overlays: (state.overlays || []).map(ov => ({
+                    ...ov,
+                    targetScenes: Array.isArray(ov.targetScenes) ? [...ov.targetScenes] : []
+                })),
+                sessions: (state.sessions || []).map(s => ({
+                    ...s,
+                    slideIds: Array.isArray(s.slideIds) ? [...s.slideIds] : []
+                })),
+                intro: { ...state.intro },
+                outro: { ...state.outro }
+            };
+        }
+
+        function updateUndoRedoButtonsUI() {
+            const undoBtn = document.getElementById('undo-btn');
+            const redoBtn = document.getElementById('redo-btn');
+            if (undoBtn) {
+                undoBtn.disabled = undoStack.length === 0;
+                undoBtn.title = undoStack.length > 0
+                    ? `실행 취소: ${undoStack[undoStack.length - 1].label} (Ctrl+Z · ${undoStack.length}단계)`
+                    : '실행 취소 (Ctrl+Z)';
+            }
+            if (redoBtn) {
+                redoBtn.disabled = redoStack.length === 0;
+                redoBtn.title = redoStack.length > 0
+                    ? `다시 실행: ${redoStack[redoStack.length - 1].label} (Ctrl+Y · ${redoStack.length}단계)`
+                    : '다시 실행 (Ctrl+Y)';
+            }
+        }
+
+        function pushUndoSnapshot(label = '편집', debounceKey = null) {
+            if (isRestoringUndoSnapshot) return;
+            const now = Date.now();
+            if (debounceKey && debounceKey === lastDebouncedUndoKey && (now - lastDebouncedUndoTime) < 700) {
+                lastDebouncedUndoTime = now;
+                return;
+            }
+            lastDebouncedUndoKey = debounceKey || '';
+            lastDebouncedUndoTime = now;
+
+            undoStack.push(captureUndoSnapshot(label));
+            if (undoStack.length > MAX_UNDO_HISTORY) {
+                undoStack.shift();
+            }
+            redoStack = [];
+            updateUndoRedoButtonsUI();
+        }
+
+        function clearUndoHistory() {
+            undoStack = [];
+            redoStack = [];
+            lastDebouncedUndoKey = '';
+            lastDebouncedUndoTime = 0;
+            updateUndoRedoButtonsUI();
+        }
+
+        function applyUndoSnapshot(snap) {
+            if (!snap) return;
+            isRestoringUndoSnapshot = true;
+            try {
+                state.images = (snap.images || []).map(cloneSlideForUndo);
+                state.overlays = (snap.overlays || []).map(ov => ({
+                    ...ov,
+                    targetScenes: Array.isArray(ov.targetScenes) ? [...ov.targetScenes] : []
+                }));
+                state.sessions = (snap.sessions || []).map(s => ({
+                    ...s,
+                    slideIds: Array.isArray(s.slideIds) ? [...s.slideIds] : []
+                }));
+                state.intro = { ...state.intro, ...(snap.intro || {}) };
+                state.outro = { ...state.outro, ...(snap.outro || {}) };
+
+                const validIds = new Set(state.images.map(img => String(img.id)));
+                Array.from(selectedSlideIdSet).forEach(id => {
+                    if (!validIds.has(id)) selectedSlideIdSet.delete(id);
+                });
+
+                syncLinkedSessionOverlaysAfterSlideChange();
+                updateDurations();
+                renderSessionManagerUI();
+                renderStoryboard();
+                renderOverlayListUI();
+                updateOverlayInspectorUI();
+                updateUI();
+                markUnsavedChanges();
+                if (!state.isPlaying) {
+                    state.currentTime = Math.min(state.currentTime || 0, Math.max(0, state.totalDuration || 0));
+                    if (state.images.length > 0) drawFrame(state.currentTime);
+                }
+            } finally {
+                isRestoringUndoSnapshot = false;
+                updateUndoRedoButtonsUI();
+            }
+        }
+
+        function performUndo() {
+            if (undoStack.length === 0) {
+                showToast('되돌릴 작업 내역이 없습니다.', 'error');
+                return;
+            }
+            const prevSnap = undoStack.pop();
+            redoStack.push(captureUndoSnapshot(prevSnap.label || '되돌리기'));
+            if (redoStack.length > MAX_UNDO_HISTORY) redoStack.shift();
+            applyUndoSnapshot(prevSnap);
+            showToast(`↩ 실행 취소됨 (${prevSnap.label || '이전 단계'})`);
+        }
+
+        function performRedo() {
+            if (redoStack.length === 0) {
+                showToast('다시 실행할 작업 내역이 없습니다.', 'error');
+                return;
+            }
+            const nextSnap = redoStack.pop();
+            undoStack.push(captureUndoSnapshot(nextSnap.label || '다시 실행'));
+            if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+            applyUndoSnapshot(nextSnap);
+            showToast(`↪ 다시 실행됨 (${nextSnap.label || '다음 단계'})`);
+        }
+
+        // --- 다중 선택 일괄 처리 ---
+        function pruneAndRefreshBatchSelectionBar() {
+            const validIds = new Set((state.images || []).map(img => String(img.id)));
+            Array.from(selectedSlideIdSet).forEach(id => {
+                if (!validIds.has(id)) selectedSlideIdSet.delete(id);
+            });
+            const bar = document.getElementById('batch-slide-action-bar');
+            const countEl = document.getElementById('batch-selected-count');
+            const toggleAllBtn = document.getElementById('batch-toggle-all-btn');
+            if (!bar) return;
+            const selCount = selectedSlideIdSet.size;
+            if (selCount === 0 || state.images.length === 0) {
+                bar.classList.add('hidden');
+            } else {
+                bar.classList.remove('hidden');
+                if (countEl) countEl.textContent = `${selCount}개 컷 선택됨`;
+                if (toggleAllBtn) {
+                    toggleAllBtn.textContent = selCount >= state.images.length ? '전체 해제' : '전체 선택';
+                }
+            }
+        }
+
+        function toggleSlideSelection(slideId) {
+            const key = String(slideId);
+            if (selectedSlideIdSet.has(key)) selectedSlideIdSet.delete(key);
+            else selectedSlideIdSet.add(key);
+            renderStoryboard();
+        }
+
+        function toggleSelectAllSlides() {
+            if (selectedSlideIdSet.size >= state.images.length) {
+                selectedSlideIdSet.clear();
+            } else {
+                state.images.forEach(img => selectedSlideIdSet.add(String(img.id)));
+            }
+            renderStoryboard();
+        }
+
+        function clearSlideSelection() {
+            selectedSlideIdSet.clear();
+            renderStoryboard();
+        }
+
+        function batchMoveSelectedSlides() {
+            const count = selectedSlideIdSet.size;
+            if (count === 0) return;
+            const total = state.images.length;
+            showPrompt(
+                `선택한 ${count}개 컷을 묶어서 몇 번 자리(1 ~ ${total})로 이동할까요?`,
+                '1',
+                (val) => {
+                    const parsed = parseInt(String(val || '').replace(/[^0-9]/g, ''), 10);
+                    if (isNaN(parsed) || parsed < 1 || parsed > total) {
+                        showToast(`1부터 ${total} 사이의 번호를 입력해 주세요.`, 'error');
+                        return;
+                    }
+                    pushUndoSnapshot(`선택 ${count}개 컷 묶음 이동`);
+                    const moving = [];
+                    const remaining = [];
+                    state.images.forEach(img => {
+                        if (selectedSlideIdSet.has(String(img.id))) moving.push(img);
+                        else remaining.push(img);
+                    });
+                    const insertIdx = Math.max(0, Math.min(remaining.length, parsed - 1));
+                    remaining.splice(insertIdx, 0, ...moving);
+                    state.images = remaining;
+                    handleSlidesOrderChanged();
+                    showToast(`선택한 ${count}개 컷을 #${insertIdx + 1}번 자리로 한 번에 이동했습니다!`);
+                }
+            );
+        }
+
+        function batchAssignSelectedSlidesToSession() {
+            const count = selectedSlideIdSet.size;
+            if (count === 0) return;
+            const sessions = state.sessions || [];
+            if (sessions.length === 0) {
+                showToast('먼저 상단 [프로그램 회기 관리]에서 회기를 1개 이상 추가해 주세요.', 'error');
+                return;
+            }
+            const listMsg = sessions.map((s, idx) => `${idx + 1}. ${s.displayName || `${idx + 1}회기`}`).join('\n');
+            showPrompt(
+                `선택한 ${count}개 컷을 어느 회기에 일괄 배정할까요? 번호를 입력해 주세요.\n${listMsg}`,
+                '1',
+                (val) => {
+                    const idx = parseInt(String(val || '').replace(/[^0-9]/g, ''), 10) - 1;
+                    if (isNaN(idx) || idx < 0 || idx >= sessions.length) {
+                        showToast(`1부터 ${sessions.length} 사이의 회기 번호를 입력해 주세요.`, 'error');
+                        return;
+                    }
+                    pushUndoSnapshot(`선택 ${count}개 컷 회기 일괄 배정`);
+                    const targetSess = sessions[idx];
+                    const selectedIdsOrdered = state.images
+                        .filter(img => selectedSlideIdSet.has(String(img.id)))
+                        .map(img => String(img.id));
+                    sessions.forEach(s => {
+                        if (!Array.isArray(s.slideIds)) s.slideIds = [];
+                        s.slideIds = s.slideIds.filter(sid => !selectedSlideIdSet.has(String(sid)));
+                    });
+                    targetSess.slideIds = Array.from(new Set([...(targetSess.slideIds || []), ...selectedIdsOrdered]));
+                    handleSlidesOrderChanged();
+                    showToast(`선택한 ${count}개 컷을 [${targetSess.displayName || `${idx + 1}회기`}]에 일괄 배정했습니다!`);
+                }
+            );
+        }
+
+        function batchChangeSelectedSlidesDuration() {
+            const count = selectedSlideIdSet.size;
+            if (count === 0) return;
+            showPrompt(
+                `선택한 ${count}개 컷의 재생 시간을 몇 초로 통일할까요? (0.5 ~ 60초)`,
+                '3.5',
+                (val) => {
+                    const sec = parseFloat(String(val || '').trim());
+                    if (!Number.isFinite(sec) || sec < 0.5 || sec > 60) {
+                        showToast('0.5초에서 60초 사이의 숫자를 입력해 주세요.', 'error');
+                        return;
+                    }
+                    pushUndoSnapshot(`선택 ${count}개 컷 시간 변경`);
+                    const rounded = Number(sec.toFixed(1));
+                    state.images.forEach(img => {
+                        if (selectedSlideIdSet.has(String(img.id))) {
+                            img.duration = rounded;
+                            if (img.type === 'video') {
+                                const { rawDur, trimStart } = getVideoTrimBounds(img);
+                                img.trimEnd = Number(Math.min(rawDur, trimStart + rounded).toFixed(1));
+                            }
+                        }
+                    });
+                    markUnsavedChanges();
+                    updateDurations();
+                    renderStoryboard();
+                    if (!state.isPlaying && state.images.length > 0) drawFrame(state.currentTime);
+                    showToast(`선택한 ${count}개 컷의 재생 시간을 ${rounded}초로 일괄 변경했습니다!`);
+                }
+            );
+        }
+
+        function batchDeleteSelectedSlides() {
+            const count = selectedSlideIdSet.size;
+            if (count === 0) return;
+            showConfirm(
+                `선택한 ${count}개 컷을 한 번에 삭제하시겠습니까?\n(실수하셨다면 상단 [되돌리기] 또는 Ctrl+Z로 즉시 복구할 수 있습니다)`,
+                () => {
+                    pushUndoSnapshot(`선택 ${count}개 컷 일괄 삭제`);
+                    const removedSet = new Set(selectedSlideIdSet);
+                    state.images.forEach(img => {
+                        if (removedSet.has(String(img.id)) && img.type === 'video' && isPlayableVideoElement(img.mediaElement) && !img.mediaElement.paused) {
+                            img.mediaElement.pause();
+                        }
+                    });
+                    state.images = state.images.filter(img => !removedSet.has(String(img.id)));
+                    const removedSceneKeys = new Set(Array.from(removedSet).map(id => toSlideSceneKey(id)));
+                    state.overlays.forEach(ov => {
+                        if (Array.isArray(ov.targetScenes)) {
+                            ov.targetScenes = ov.targetScenes
+                                .map(k => (removedSceneKeys.has(k) ? '__deleted__' : normalizeSceneKeyToSlideId(k, state.images)))
+                                .filter(k => k !== '__deleted__');
+                        }
+                        if (removedSceneKeys.has(ov.targetSceneKey)) {
+                            ov.targetSceneKey = (Array.isArray(ov.targetScenes) && ov.targetScenes.length > 0) ? ov.targetScenes[0] : '__deleted__';
+                        } else if (ov.targetSceneKey && ov.targetSceneKey !== 'intro' && ov.targetSceneKey !== 'outro') {
+                            ov.targetSceneKey = normalizeSceneKeyToSlideId(ov.targetSceneKey, state.images);
+                        }
+                    });
+                    state.overlays = state.overlays.filter(ov => !(ov.scope === 'current' && ov.targetSceneKey === '__deleted__' && (!ov.targetScenes || ov.targetScenes.length === 0)));
+                    (state.sessions || []).forEach(sess => {
+                        if (Array.isArray(sess.slideIds)) {
+                            sess.slideIds = sess.slideIds.filter(sid => !removedSet.has(String(sid)));
+                        }
+                    });
+                    selectedSlideIdSet.clear();
+                    syncLinkedSessionOverlaysAfterSlideChange();
+                    updateDurations();
+                    renderSessionManagerUI();
+                    renderStoryboard();
+                    renderOverlayListUI();
+                    updateOverlayInspectorUI();
+                    updateUI();
+                    markUnsavedChanges();
+                    if (state.images.length > 0) drawFrame(Math.min(state.currentTime, state.totalDuration));
+                    showToast(`선택한 ${count}개 컷을 삭제했습니다. (Ctrl+Z로 되돌리기 가능)`);
+                }
+            );
+        }
+
+        // --- 영상 추출 완료 결과 미리보기 & 모바일 공유 ---
+        function triggerExportedVideoDownload() {
+            const info = window._lastExportedVideo;
+            if (!info || !info.url) return;
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = info.url;
+            a.download = info.fileName || `포이무비_영상_${Date.now()}.mp4`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function openExportResultModal(exportInfo) {
+            const modal = document.getElementById('export-result-modal');
+            const vidEl = document.getElementById('export-result-video');
+            const metaEl = document.getElementById('export-result-meta');
+            const shareBtn = document.getElementById('export-result-share-btn');
+            if (!modal || !exportInfo) return;
+            const sizeMb = (Number(exportInfo.sizeBytes || 0) / (1024 * 1024)).toFixed(2);
+            if (metaEl) {
+                metaEl.textContent = `📁 ${exportInfo.fileName}  ·  용량 ${sizeMb} MB  ·  총 길이 ${formatTime(state.totalDuration)}`;
+            }
+            if (vidEl) {
+                vidEl.src = exportInfo.url;
+                vidEl.load();
+            }
+            if (shareBtn) {
+                const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+                shareBtn.classList.toggle('opacity-75', !canNativeShare);
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeExportResultModal() {
+            const modal = document.getElementById('export-result-modal');
+            const vidEl = document.getElementById('export-result-video');
+            if (vidEl) {
+                try { vidEl.pause(); } catch (e) {}
+            }
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        async function shareExportedVideoNative() {
+            const info = window._lastExportedVideo;
+            if (!info || !info.blob) {
+                showToast('공유할 완성 영상이 없습니다.', 'error');
+                return;
+            }
+            try {
+                const file = new File([info.blob], info.fileName, { type: info.mimeType || 'video/mp4' });
+                if (typeof navigator !== 'undefined' && navigator.share) {
+                    const shareData = {
+                        title: state.projectTitle || state.intro.title || '포이무비 힐링 영상',
+                        text: '국립장성숲체원 포이무비에서 완성한 영상입니다.',
+                        files: [file]
+                    };
+                    if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                        await navigator.share(shareData);
+                        showToast('영상을 공유했습니다!');
+                        return;
+                    }
+                }
+                showToast('이 PC 브라우저는 직접 공유 기능을 지원하지 않습니다. [기기에 저장]으로 파일을 내려받아 카톡 등에 첨부해 주세요.', 'error');
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                showToast('공유를 완료하지 못했습니다. [기기에 저장] 버튼을 이용해 주세요.', 'error');
+            }
+        }
+
         function handleSlidesOrderChanged() {
             markUnsavedChanges();
             syncLinkedSessionOverlaysAfterSlideChange();
@@ -10776,6 +11273,7 @@
                 showToast("정렬할 사진이 2장 이상 필요합니다.", "error");
                 return;
             }
+            pushUndoSnapshot('파일명순 자동 정렬');
             state.images.sort((a, b) => {
                 const nameA = a.fileName || (a.rawFile && a.rawFile.name) || '';
                 const nameB = b.fileName || (b.rawFile && b.rawFile.name) || '';
@@ -10787,6 +11285,7 @@
 
         function copyPrevPhraseToSlide(index) {
             if (index <= 0 || !state.images[index] || !state.images[index - 1]) return;
+            pushUndoSnapshot('이전 자막 이어쓰기');
             state.images[index].phrase = state.images[index - 1].phrase || '';
             renderStoryboard();
             if (!state.isPlaying) drawFrame(state.currentTime);
@@ -10812,6 +11311,7 @@
         function moveSlide(index, direction) {
             const targetIndex = index + direction;
             if (targetIndex < 0 || targetIndex >= state.images.length) return;
+            pushUndoSnapshot(`#${index + 1}번 컷 순서 이동`);
             const temp = state.images[index];
             state.images[index] = state.images[targetIndex];
             state.images[targetIndex] = temp;
@@ -10823,6 +11323,7 @@
             if (fromIndex < 0 || fromIndex >= state.images.length) return;
             const targetIndex = Math.max(0, Math.min(state.images.length - 1, Math.round(Number(targetOneBasedCutNum) || 1) - 1));
             if (fromIndex === targetIndex) return;
+            pushUndoSnapshot(`#${fromIndex + 1}→#${targetIndex + 1}번 자리 이동`);
             const [movedItem] = state.images.splice(fromIndex, 1);
             state.images.splice(targetIndex, 0, movedItem);
             handleSlidesOrderChanged();
@@ -10897,15 +11398,18 @@
             });
 
             elements.storyboardContainer.appendChild(slidesGridWrap);
+            pruneAndRefreshBatchSelectionBar();
             lucide.createIcons();
         }
 
         function createSegmentCard(type, index, data) {
             const isGrid = (type === 'slide' && state.storyboardViewMode === 'grid');
+            const isSelected = (type === 'slide' && selectedSlideIdSet.has(String(data.id)));
+            const selCardStyle = isSelected ? 'bg-emerald-50/50 border-2 border-emerald-600 ring-2 ring-emerald-200' : 'bg-stone-50 border-2 border-stone-300';
             const div = document.createElement('div');
             div.className = isGrid
-                ? 'bg-stone-50 border-2 border-stone-300 rounded-xl p-3 flex flex-col gap-2.5 storyboard-item shadow-sm'
-                : 'bg-stone-50 border-2 border-stone-300 rounded-xl p-3.5 flex flex-col sm:flex-row gap-3.5 storyboard-item items-stretch sm:items-start shadow-sm';
+                ? `${selCardStyle} rounded-xl p-3 flex flex-col gap-2.5 storyboard-item shadow-sm transition`
+                : `${selCardStyle} rounded-xl p-3.5 flex flex-col sm:flex-row gap-3.5 storyboard-item items-stretch sm:items-start shadow-sm transition`;
 
             const thumbWrap = document.createElement('div');
             if (type === 'slide') {
@@ -10922,6 +11426,7 @@
                 div.addEventListener('drop', (e) => {
                     e.preventDefault();
                     if (state.draggedItemIndex === null || state.draggedItemIndex === index) return;
+                    pushUndoSnapshot('드래그 순서 변경');
                     state.images.splice(index, 0, state.images.splice(state.draggedItemIndex, 1)[0]);
                     handleSlidesOrderChanged();
                 });
@@ -11007,6 +11512,14 @@
 
                 const fileBadge = document.createElement('div');
                 fileBadge.className = 'flex items-center gap-1.5 min-w-0';
+                const selectCb = document.createElement('input');
+                selectCb.type = 'checkbox';
+                selectCb.checked = isSelected;
+                selectCb.className = 'w-4 h-4 rounded border-stone-400 text-emerald-700 focus:ring-emerald-600 cursor-pointer shrink-0 accent-emerald-700';
+                selectCb.title = '여러 컷을 함께 선택하여 묶음 이동·회기 배정·시간 변경·일괄 삭제';
+                selectCb.addEventListener('click', (e) => e.stopPropagation());
+                selectCb.addEventListener('change', () => toggleSlideSelection(data.id));
+                fileBadge.appendChild(selectCb);
                 const numSpan = document.createElement('button');
                 numSpan.type = 'button';
                 numSpan.className = 'px-2 py-0.5 bg-zinc-900 hover:bg-emerald-800 text-white rounded-md text-xs font-extrabold font-mono shrink-0 transition cursor-pointer flex items-center gap-0.5 shadow-sm';
@@ -11228,27 +11741,132 @@
                     fitSelect.appendChild(opt);
                 });
                 fitSelect.addEventListener('change', (e) => {
+                    pushUndoSnapshot(`#${index + 1}번 컷 비율 변경`);
                     data.fitMode = e.target.value;
                     markUnsavedChanges();
                     if (!state.isPlaying) seekToSegment('slide', index);
                 });
                 leftControlGroup.appendChild(fitSelect);
 
-                if (data.type === 'video' && data.mediaElement && data.mediaElement.duration) {
-                    const origDur = Number(data.mediaElement.duration.toFixed(1));
-                    if (Math.abs((data.duration || 0) - origDur) > 0.2) {
-                        const fullDurBtn = document.createElement('button');
-                        fullDurBtn.type = 'button';
-                        fullDurBtn.className = 'px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-extrabold whitespace-nowrap transition';
-                        fullDurBtn.textContent = `🔄 영상 전체길이(${origDur}초)`;
-                        fullDurBtn.title = '동영상 원본 전체 재생 시간으로 이 컷의 길이를 맞춥니다';
-                        fullDurBtn.addEventListener('click', () => {
-                            updateState('slide', index, 'duration', origDur);
+                // 사진 초점(상단·중앙·하단) 위치 맞추기 토글
+                if (data.type !== 'video') {
+                    const focalWrap = document.createElement('div');
+                    focalWrap.className = 'inline-flex items-center bg-white border-2 border-stone-300 rounded-lg p-0.5 gap-0.5';
+                    focalWrap.title = '사진이 화면에 꽉 찰 때 인물 얼굴·하늘 등 잘리지 않게 맞출 초점 위치';
+                    const curFocal = data.focalY || 'center';
+                    [
+                        ['top', '상단'],
+                        ['center', '중앙'],
+                        ['bottom', '하단']
+                    ].forEach(([fVal, fLabel]) => {
+                        const fBtn = document.createElement('button');
+                        fBtn.type = 'button';
+                        fBtn.className = curFocal === fVal
+                            ? 'px-1.5 py-0.5 rounded bg-emerald-800 text-white text-[10px] font-extrabold transition whitespace-nowrap'
+                            : 'px-1.5 py-0.5 rounded text-zinc-700 hover:bg-stone-100 text-[10px] font-bold transition whitespace-nowrap';
+                        fBtn.textContent = fLabel;
+                        fBtn.addEventListener('click', () => {
+                            if ((data.focalY || 'center') === fVal) return;
+                            pushUndoSnapshot(`#${index + 1}번 컷 초점(${fLabel})`);
+                            data.focalY = fVal;
+                            markUnsavedChanges();
                             renderStoryboard();
-                            showToast(`동영상 원본 전체 길이(${origDur}초)로 설정되었습니다.`);
+                            if (!state.isPlaying) seekToSegment('slide', index);
+                            showToast(`#${index + 1}번 사진 초점을 [${fLabel}]으로 맞췄습니다.`);
                         });
-                        leftControlGroup.appendChild(fullDurBtn);
+                        focalWrap.appendChild(fBtn);
+                    });
+                    leftControlGroup.appendChild(focalWrap);
+                }
+
+                // 동영상 구간 자르기(트림) 컨트롤
+                if (data.type === 'video') {
+                    const { rawDur, trimStart, trimEnd } = getVideoTrimBounds(data);
+                    const maxRaw = Number(rawDur.toFixed(1));
+                    const trimWrap = document.createElement('div');
+                    trimWrap.className = 'inline-flex flex-wrap items-center gap-1 bg-amber-50/90 border border-amber-300 rounded-lg px-2 py-1 text-[11px] font-extrabold text-amber-950';
+                    trimWrap.title = `동영상 원본(${maxRaw}초) 중 사용할 시작~끝 구간을 지정합니다`;
+
+                    const trimLbl = document.createElement('span');
+                    trimLbl.textContent = '✂️구간';
+                    trimWrap.appendChild(trimLbl);
+
+                    const startIn = document.createElement('input');
+                    startIn.type = 'number';
+                    startIn.step = '0.1';
+                    startIn.min = '0';
+                    startIn.max = String(Math.max(0, Number((maxRaw - 0.3).toFixed(1))));
+                    startIn.value = String(Number(trimStart.toFixed(1)));
+                    startIn.className = 'w-12 bg-white border border-amber-400 rounded px-1 py-0.5 text-[11px] font-mono text-center text-zinc-950';
+                    startIn.title = '재생 시작 지점(초)';
+
+                    const tilde = document.createElement('span');
+                    tilde.textContent = '~';
+
+                    const endIn = document.createElement('input');
+                    endIn.type = 'number';
+                    endIn.step = '0.1';
+                    endIn.min = '0.3';
+                    endIn.max = String(maxRaw);
+                    endIn.value = String(Number(trimEnd.toFixed(1)));
+                    endIn.className = 'w-12 bg-white border border-amber-400 rounded px-1 py-0.5 text-[11px] font-mono text-center text-zinc-950';
+                    endIn.title = '재생 종료 지점(초)';
+
+                    const applyTrimChange = () => {
+                        let sVal = parseFloat(startIn.value);
+                        let eVal = parseFloat(endIn.value);
+                        if (!Number.isFinite(sVal) || sVal < 0) sVal = 0;
+                        if (!Number.isFinite(eVal) || eVal > maxRaw) eVal = maxRaw;
+                        if (sVal > maxRaw - 0.3) sVal = Math.max(0, maxRaw - 0.3);
+                        if (eVal < sVal + 0.3) eVal = Math.min(maxRaw, sVal + 0.3);
+                        sVal = Number(sVal.toFixed(1));
+                        eVal = Number(eVal.toFixed(1));
+                        const newDur = Number(Math.max(0.3, eVal - sVal).toFixed(1));
+                        pushUndoSnapshot(`#${index + 1}번 동영상 구간 자르기`, `trim_${data.id}`);
+                        data.sourceDuration = maxRaw;
+                        data.trimStart = sVal;
+                        data.trimEnd = eVal;
+                        data.duration = newDur;
+                        startIn.value = String(sVal);
+                        endIn.value = String(eVal);
+                        durInput.value = String(newDur);
+                        markUnsavedChanges();
+                        updateDurations();
+                        if (!state.isPlaying) seekToSegment('slide', index);
+                    };
+                    startIn.addEventListener('change', applyTrimChange);
+                    endIn.addEventListener('change', applyTrimChange);
+
+                    trimWrap.appendChild(startIn);
+                    trimWrap.appendChild(tilde);
+                    trimWrap.appendChild(endIn);
+
+                    const secTxt = document.createElement('span');
+                    secTxt.className = 'text-[10px] text-amber-800';
+                    secTxt.textContent = `초/${maxRaw}초`;
+                    trimWrap.appendChild(secTxt);
+
+                    if (trimStart > 0.05 || Math.abs(trimEnd - maxRaw) > 0.2 || Math.abs((data.duration || 0) - maxRaw) > 0.2) {
+                        const resetTrimBtn = document.createElement('button');
+                        resetTrimBtn.type = 'button';
+                        resetTrimBtn.className = 'px-1.5 py-0.5 rounded bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 text-[10px] font-extrabold whitespace-nowrap transition';
+                        resetTrimBtn.textContent = '전체';
+                        resetTrimBtn.title = '자르기 해제 (원본 전체 길이로 복원)';
+                        resetTrimBtn.addEventListener('click', () => {
+                            pushUndoSnapshot(`#${index + 1}번 동영상 전체 길이 복원`);
+                            data.sourceDuration = maxRaw;
+                            data.trimStart = 0;
+                            data.trimEnd = maxRaw;
+                            data.duration = maxRaw;
+                            markUnsavedChanges();
+                            updateDurations();
+                            renderStoryboard();
+                            if (!state.isPlaying) seekToSegment('slide', index);
+                            showToast(`동영상 원본 전체 길이(${maxRaw}초)로 복원되었습니다.`);
+                        });
+                        trimWrap.appendChild(resetTrimBtn);
                     }
+                    leftControlGroup.appendChild(trimWrap);
                 }
             }
 
@@ -11369,6 +11987,7 @@
         }
 
         function updateState(type, index, key, value) {
+            pushUndoSnapshot(`${type === 'slide' ? `#${index + 1}번 컷` : type} 수정`, `upd_${type}_${index}_${key}`);
             markUnsavedChanges();
             if (type === 'intro') state.intro[key] = value;
             else if (type === 'outro') state.outro[key] = value;
@@ -11389,6 +12008,7 @@
                 showToast("먼저 사진이나 동영상을 추가해 주세요.", "error");
                 return;
             }
+            pushUndoSnapshot('스토리 자막 일괄적용');
             const themeKey = elements.storyThemeSelect?.value || 'healing';
             const list = storyThemePhrases[themeKey] || storyThemePhrases.healing;
             state.images.forEach((img, idx) => {
@@ -11402,15 +12022,15 @@
         function removeImage(index) {
             const target = state.images[index];
             if (!target) return;
+            pushUndoSnapshot(`#${index + 1}번 컷 삭제`);
             const removedIdStr = String(target.id);
             const removedSceneKey = toSlideSceneKey(removedIdStr);
+            selectedSlideIdSet.delete(removedIdStr);
 
             if (target.type === 'video' && isPlayableVideoElement(target.mediaElement) && !target.mediaElement.paused) {
                 target.mediaElement.pause();
             }
-            if (target.src && target.src.startsWith('blob:')) {
-                URL.revokeObjectURL(target.src);
-            }
+            // 실행 취소(Ctrl+Z) 복구를 위해 blob URL을 즉시 revoke하지 않음
             state.images.splice(index, 1);
 
             // 삭제된 사진의 연결만 정확히 제거하고 다른 사진으로 옮겨 붙지 않도록 처리
@@ -11593,6 +12213,8 @@
             state.customBgDriveFileId = null;
             state.customBgFileName = null;
 
+            clearUndoHistory();
+            selectedSlideIdSet.clear();
             state.images = [];
             state.overlays = [];
             state.sessions = [];
@@ -13491,13 +14113,43 @@
             if (elements.seekFwd01sBtn) elements.seekFwd01sBtn.addEventListener('click', () => stepTimelineByDelta(0.1));
             if (elements.seekFwd1sBtn) elements.seekFwd1sBtn.addEventListener('click', () => stepTimelineByDelta(1.0));
 
-            // 키보드 좌우 방향키(0.1초 / Shift+방향키 1.0초) 및 스페이스바(재생/일시정지) 지원
+            // 실행 취소/다시 실행, 다중 선택 바, 결과 미리보기 모달 이벤트 연결
+            document.getElementById('undo-btn')?.addEventListener('click', performUndo);
+            document.getElementById('redo-btn')?.addEventListener('click', performRedo);
+            document.getElementById('batch-toggle-all-btn')?.addEventListener('click', toggleSelectAllSlides);
+            document.getElementById('batch-clear-sel-btn')?.addEventListener('click', clearSlideSelection);
+            document.getElementById('batch-move-btn')?.addEventListener('click', batchMoveSelectedSlides);
+            document.getElementById('batch-session-btn')?.addEventListener('click', batchAssignSelectedSlidesToSession);
+            document.getElementById('batch-duration-btn')?.addEventListener('click', batchChangeSelectedSlidesDuration);
+            document.getElementById('batch-delete-btn')?.addEventListener('click', batchDeleteSelectedSlides);
+            document.getElementById('close-export-result-modal-btn')?.addEventListener('click', closeExportResultModal);
+            document.getElementById('export-result-close-btn')?.addEventListener('click', closeExportResultModal);
+            document.getElementById('export-result-download-btn')?.addEventListener('click', () => {
+                triggerExportedVideoDownload();
+                showToast('영상 파일 다운로드를 다시 시작했습니다.');
+            });
+            document.getElementById('export-result-share-btn')?.addEventListener('click', shareExportedVideoNative);
+            updateUndoRedoButtonsUI();
+
+            // 키보드 단축키: Ctrl+Z(실행 취소), Ctrl+Y/Ctrl+Shift+Z(다시 실행), 좌우 방향키, 스페이스바
             document.addEventListener('keydown', (e) => {
-                if (state.images.length === 0 || state.isRecording) return;
+                if (state.isRecording) return;
                 const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
                 if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) {
                     return;
                 }
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+                    e.preventDefault();
+                    if (e.shiftKey) performRedo();
+                    else performUndo();
+                    return;
+                }
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+                    e.preventDefault();
+                    performRedo();
+                    return;
+                }
+                if (state.images.length === 0) return;
                 if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
                     if (state.selectedOverlayId && state.selectedOverlayId !== '__main_subtitle__') {
                         e.preventDefault();
