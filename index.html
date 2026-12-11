@@ -1757,6 +1757,52 @@
         </div>
     </div>
 
+    <!-- 모달: 새 프로젝트 시작 방식 선택 (완전 백지 초기화 vs 스타일 유지) -->
+    <div id="new-project-modal" class="fixed inset-0 bg-stone-900/65 backdrop-blur-sm z-[175] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl animate-fade-up border-2 border-stone-300 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-800 shrink-0">
+                        <i data-lucide="file-plus" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-zinc-950">새 프로젝트 시작</h3>
+                        <p class="text-xs font-bold text-zinc-600">초기화 방식을 선택해 주세요</p>
+                    </div>
+                </div>
+                <button id="close-new-project-modal-btn" type="button" class="text-zinc-500 hover:text-zinc-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="new-project-unsaved-warning" class="hidden items-start gap-2 bg-amber-50 border border-amber-300 text-amber-950 px-3.5 py-2.5 rounded-xl text-xs font-bold leading-relaxed">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
+                <span>현재 저장하지 않은 편집 내용이 있습니다. 새 프로젝트를 시작하면 저장되지 않은 변경사항은 초기화됩니다.</span>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="new-project-full-reset-btn" type="button" class="w-full text-left p-3.5 rounded-xl bg-zinc-900 hover:bg-black text-white transition shadow-sm border border-zinc-900 group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold flex items-center gap-1.5">✨ 완전 백지 초기화</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-white/15 text-stone-100">기본</span>
+                    </div>
+                    <p class="text-xs text-stone-300 mt-1 leading-relaxed">사진·동영상, 회기, 자막, 인트로·아웃트로, 배경음, 테마·글씨체 설정까지 모두 처음 상태로 깨끗하게 비웁니다.</p>
+                </button>
+
+                <button id="new-project-keep-style-btn" type="button" class="w-full text-left p-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-950 transition border-2 border-emerald-300">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold flex items-center gap-1.5">🎨 현재 스타일 유지하고 새 프로젝트</span>
+                    </div>
+                    <p class="text-xs text-emerald-900/80 mt-1 leading-relaxed">사진·동영상, 회기, 자막, 인트로·아웃트로, 배경음은 모두 비우고, 현재 설정한 화면 비율·테마·글씨체·자막 디자인·로고 스타일만 유지합니다.</p>
+                </button>
+            </div>
+
+            <div class="pt-1 flex justify-end">
+                <button id="cancel-new-project-btn" type="button" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-zinc-800 text-xs font-extrabold transition">취소</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 모달: 기존 로컬 프로젝트를 사용자가 선택하여 계정으로 이전 -->
     <div id="local-migration-modal" class="fixed inset-0 bg-stone-900/65 backdrop-blur-sm z-[165] hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-lg p-6 lg:p-7 shadow-2xl animate-fade-up border border-stone-300 flex flex-col max-h-[82vh]">
@@ -3020,7 +3066,10 @@
             }
 
             try {
-                if (projId) localStorage.setItem('fowi_last_active_project_id', projId);
+                if (projId) {
+                    localStorage.setItem('fowi_last_active_project_id', projId);
+                    localStorage.removeItem('fowi_explicit_blank_workspace');
+                }
             } catch (e) {}
 
             // 경량화된 프로젝트 메타데이터를 projects 스토어에 저장
@@ -3384,7 +3433,21 @@
                 }
             }
 
-            if (statusKey === 'unsaved') {
+            if (statusKey === 'idle') {
+                if (elements.projectVersionBadge) elements.projectVersionBadge.classList.add('hidden');
+                if (elements.reconnectDriveSyncBtn) {
+                    elements.reconnectDriveSyncBtn.classList.add('hidden');
+                    elements.reconnectDriveSyncBtn.classList.remove('flex');
+                }
+                if (elements.retryFailedSyncBtn) {
+                    elements.retryFailedSyncBtn.classList.add('hidden');
+                    elements.retryFailedSyncBtn.classList.remove('flex');
+                }
+                elements.syncStatusDot.className = "w-2.5 h-2.5 rounded-full bg-stone-400 shrink-0";
+                elements.syncStatusText.textContent = customDetail || "새 프로젝트 대기 중";
+                elements.syncMediaSubtext.textContent = "자동저장 및 클라우드 상태";
+                return;
+            } else if (statusKey === 'unsaved') {
                 elements.syncStatusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0";
                 elements.syncStatusText.textContent = "변경사항 있음 (저장 대기)";
                 elements.syncMediaSubtext.textContent = currentUser
@@ -5386,7 +5449,10 @@
             elements.renderProgress.classList.remove('animate-pulse');
             elements.loadingOverlay.style.display = 'none';
             try {
-                if (state.projectId) localStorage.setItem('fowi_last_active_project_id', state.projectId);
+                if (state.projectId) {
+                    localStorage.setItem('fowi_last_active_project_id', state.projectId);
+                    localStorage.removeItem('fowi_explicit_blank_workspace');
+                }
                 if (downloadedFromDriveCount > 0 || placeholderCount === 0) {
                     const cachedObj = buildCurrentProjectObject(project.type || 'draft', state.projectVersion);
                     await saveProjectWithSeparatedMediaToIDB(cachedObj);
@@ -10095,6 +10161,9 @@
                 }
 
                 state.images = nextImages;
+                if (loadedItems.length > 0) {
+                    try { localStorage.removeItem('fowi_explicit_blank_workspace'); } catch (e) {}
+                }
                 handleSlidesOrderChanged();
                 if (reconnectedPlaceholderCount > 0) {
                     try { await saveProjectLocallyOnly('draft'); } catch (e) {}
@@ -11485,31 +11554,241 @@
             state.pendingResumeActionAfterDriveAuth = null;
         }
 
-        function resetEditorWorkspaceForAccountChange() {
+        const EXPLICIT_BLANK_WORKSPACE_KEY = 'fowi_explicit_blank_workspace';
+
+        function resetEditorWorkspace(options = {}) {
+            const { keepStyle = false, markExplicitBlank = false } = options;
+
             cleanupInFlightAccountOperations(true);
             stopPlayback();
-            state.images.forEach(img => {
-                if (img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+            if (state.bgmPreviewStopTimer) {
+                clearTimeout(state.bgmPreviewStopTimer);
+                state.bgmPreviewStopTimer = null;
+            }
+
+            // 1) 메모리·URL·숨겨진 비디오 디코더 스테이지 정리
+            (state.images || []).forEach(img => {
+                if (img && img.src && typeof img.src === 'string' && img.src.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(img.src); } catch (e) {}
+                }
             });
-            state.images = [];
-            state.overlays = [];
-            state.selectedOverlayId = null;
+            if (state.customBgmObjectUrl) {
+                try { URL.revokeObjectURL(state.customBgmObjectUrl); } catch (e) {}
+                state.customBgmObjectUrl = null;
+            }
+            const decoderStage = document.getElementById('hidden-video-decoder-stage');
+            if (decoderStage) decoderStage.innerHTML = '';
+            if (typeof savedMediaAssetCache !== 'undefined' && savedMediaAssetCache && typeof savedMediaAssetCache.clear === 'function') {
+                savedMediaAssetCache.clear();
+            }
+
+            // 2) 프로젝트 식별자·콘텐츠·회기·자막·인트로/아웃트로·Drive 연결 ID 완전 초기화
             state.projectId = null;
             state.projectTitle = null;
             state.projectVersion = 0;
             state.hasUnsavedChanges = false;
+            state.driveManifestFileId = null;
+            state.customBgmDriveFileId = null;
+            state.customBgmFileName = null;
+            state.customBgDriveFileId = null;
+            state.customBgFileName = null;
+
+            state.images = [];
+            state.overlays = [];
+            state.sessions = [];
+            state.selectedOverlayId = null;
+            state.lastMainSubtitleBounds = null;
+            state.currentTime = 0;
+            state.totalDuration = 0;
+            state.draggedItemIndex = null;
+            state.pendingInsertIndex = null;
+            state.activeSpeechSlideIndex = null;
+            state.speechStampStartSec = 0;
+
+            const nowDate = new Date();
+            const defaultDateStamp = `${nowDate.getFullYear()}. ${String(nowDate.getMonth() + 1).padStart(2, '0')} · JANGSEONG FOREST`;
+            state.dateStamp = defaultDateStamp;
+            state.intro = {
+                title: "장성숲체원에 오신 것을 환영합니다",
+                subtitle: "포이무비 기억 보관소",
+                duration: 3.5,
+                style: "fowi-shutter",
+                shutterPlayed: false
+            };
+            state.outro = {
+                title: "숲에서 얻은 맑은 숨결로\n일상을 다시 시작해 보세요.",
+                subtitle: "- 국립장성숲체원 · 포이무비 -",
+                duration: 4
+            };
+
+            // 3) 배경음(BGM) 및 동영상 오디오 믹서 초기화
+            state.customBgmFile = null;
+            state.lastValidBgmValue = 'procedural';
+            state.bgmVolume = 0.85;
+            state.bgmAudioOffsetSec = 0;
+            state.bgmStartTiming = 'intro';
+            state.bgmStartDelaySec = 3.5;
+            state.bgmResumeMode = 'continue';
+            state.bgmFadeInSec = 1.5;
+            state.bgmFadeOutMode = 'outro-full';
+            state.bgmLoopMode = 'smart-no-tail';
+            state.bgmStopTiming = 'video-end';
+            state.bgmCustomEndSec = 30;
+            state.videoAudioMode = 'ducking';
+            state.videoVolume = 1.0;
+            state.duckingBgmRatio = 0.18;
+
+            if (elements.bgmAudio) {
+                try {
+                    elements.bgmAudio.pause();
+                    elements.bgmAudio.removeAttribute('src');
+                    elements.bgmAudio.load();
+                } catch (e) {}
+            }
+            if (elements.bgmSelect) elements.bgmSelect.value = 'procedural';
+            if (elements.customBgmInput) elements.customBgmInput.value = '';
+            if (elements.customBgmInfo) {
+                elements.customBgmInfo.classList.add('hidden');
+                elements.customBgmInfo.classList.remove('flex');
+            }
+            if (elements.customBgmName) elements.customBgmName.textContent = '';
+            if (elements.bgmVolumeSlider) elements.bgmVolumeSlider.value = '85';
+            if (elements.bgmVolumeLabel) elements.bgmVolumeLabel.textContent = '85%';
+            if (elements.bgmAudioOffsetSlider) elements.bgmAudioOffsetSlider.value = '0';
+            if (elements.bgmAudioOffsetInput) elements.bgmAudioOffsetInput.value = '0';
+            if (elements.bgmStartTimingSelect) elements.bgmStartTimingSelect.value = 'intro';
+            if (elements.bgmStartDelayRow) {
+                elements.bgmStartDelayRow.classList.add('hidden');
+                elements.bgmStartDelayRow.classList.remove('flex');
+            }
+            if (elements.bgmStartDelayInput) elements.bgmStartDelayInput.value = '3.5';
+            if (elements.bgmResumeModeSelect) elements.bgmResumeModeSelect.value = 'continue';
+            if (elements.bgmFadeInSelect) elements.bgmFadeInSelect.value = '1.5';
+            if (elements.bgmFadeOutSelect) elements.bgmFadeOutSelect.value = 'outro-full';
+            const loopSelEl = document.getElementById('bgm-loop-mode-select');
+            if (loopSelEl) loopSelEl.value = 'smart-no-tail';
+            const stopSelEl = document.getElementById('bgm-stop-timing-select');
+            if (stopSelEl) stopSelEl.value = 'video-end';
+            const customEndRowEl = document.getElementById('bgm-custom-end-row');
+            if (customEndRowEl) {
+                customEndRowEl.classList.add('hidden');
+                customEndRowEl.classList.remove('flex');
+            }
+            const customEndInputEl = document.getElementById('bgm-custom-end-sec-input');
+            if (customEndInputEl) customEndInputEl.value = '30';
+            if (elements.videoAudioModeSelect) elements.videoAudioModeSelect.value = 'ducking';
+            if (elements.videoVolumeSlider) elements.videoVolumeSlider.value = '100';
+            if (elements.videoVolumeLabel) elements.videoVolumeLabel.textContent = '100%';
+            if (elements.duckingBgmSlider) elements.duckingBgmSlider.value = '18';
+            if (elements.duckingBgmLabel) elements.duckingBgmLabel.textContent = '18%';
+
+            // 커스텀 배경 이미지는 이전 프로젝트의 사진이 남지 않도록 정리
             clearCustomBackground(false);
+
+            // 4) 스타일·테마 초기화 (keepStyle === true일 때는 화면비율·테마·글씨체·자막 디자인·로고 스타일 유지)
+            if (!keepStyle) {
+                state.aspectRatio = 'vertical';
+                state.autoSwitchRatioOnVideo = true;
+                state.defaultVideoFitMode = 'auto';
+                state.fontFamily = 'Gowun Dodum';
+                state.introFontFamily = 'same';
+                state.subtitleColorStyle = 'white';
+                state.subtitleLetterSpacing = 0;
+                state.transitionEffect = 'crossfade';
+                state.frameStyle = 'gallery';
+                state.colorGrade = 'warm';
+                state.logoBadgeStyle = 'fowi-glass';
+                state.logoScale = 1.0;
+                state.subtitleScale = 1.0;
+                state.subtitleBgStyle = 'pill';
+                state.subtitleAnimStyle = 'dissolve';
+                state.subtitleDelaySec = 0.4;
+                state.bgMode = 'auto';
+                state.bgScope = 'intro-outro';
+                state.bgBlurStyle = 'soft';
+                state.syncSubtitlePosAcrossSlides = true;
+                state.globalSubtitlePos = null;
+                state.exportQuality = 'high';
+
+                if (elements.introFontSelect) elements.introFontSelect.value = 'same';
+                if (elements.subtitleColorSelect) elements.subtitleColorSelect.value = 'white';
+                if (elements.subtitleSpacingSelect) elements.subtitleSpacingSelect.value = '0';
+                if (elements.transitionEffectSelect) elements.transitionEffectSelect.value = 'crossfade';
+                if (elements.logoBadgeSelect) elements.logoBadgeSelect.value = 'fowi-glass';
+                if (elements.logoSizeSelect) elements.logoSizeSelect.value = '1';
+                if (elements.subtitleSizeSelect) elements.subtitleSizeSelect.value = '1';
+                if (elements.subtitleBgSelect) elements.subtitleBgSelect.value = 'pill';
+                if (elements.subtitleAnimSelect) elements.subtitleAnimSelect.value = 'dissolve';
+                if (elements.subtitleDelaySelect) elements.subtitleDelaySelect.value = '0.4';
+                if (elements.bgModeSelect) elements.bgModeSelect.value = 'auto';
+                if (elements.bgScopeSelect) elements.bgScopeSelect.value = 'intro-outro';
+                if (elements.bgBlurSelect) elements.bgBlurSelect.value = 'soft';
+                if (elements.globalSubtitlePosCheckbox) elements.globalSubtitlePosCheckbox.checked = true;
+                if (elements.exportQualitySelect) elements.exportQualitySelect.value = 'high';
+
+                setFrameStyle('gallery');
+                setColorGrade('warm');
+                setFont('Gowun Dodum');
+                setAspectRatio('vertical');
+            } else {
+                if (state.bgMode === 'custom') {
+                    state.bgMode = 'auto';
+                    if (elements.bgModeSelect) elements.bgModeSelect.value = 'auto';
+                }
+            }
+
+            // 5) 기타 입력 필드·모달·업로드 위치 선택기 정리
+            if (elements.dateStampInput) elements.dateStampInput.value = state.dateStamp;
+            if (elements.imageUpload) elements.imageUpload.value = '';
+            if (elements.newOverlayTextInput) elements.newOverlayTextInput.value = '';
+            if (elements.newOverlayCustomCutsInput) elements.newOverlayCustomCutsInput.value = '';
+            const insertModeEl = document.getElementById('upload-insert-mode-select');
+            if (insertModeEl) insertModeEl.value = 'end';
+            const insertCutInput = document.getElementById('upload-insert-cut-input');
+            if (insertCutInput) {
+                insertCutInput.value = '1';
+                insertCutInput.classList.add('hidden');
+            }
+            const speechModalEl = document.getElementById('speech-subtitle-modal');
+            if (speechModalEl) speechModalEl.style.display = 'none';
+            const newProjModalEl = document.getElementById('new-project-modal');
+            if (newProjModalEl) newProjModalEl.style.display = 'none';
+
+            if (markExplicitBlank) {
+                try {
+                    localStorage.removeItem('fowi_last_active_project_id');
+                    localStorage.setItem(EXPLICIT_BLANK_WORKSPACE_KEY, '1');
+                } catch (e) {}
+            }
+
             clearWorkspaceThumbUrls();
-            elements.workspaceModal.style.display = 'none';
-            elements.projectList.innerHTML = '';
+            if (elements.workspaceModal) elements.workspaceModal.style.display = 'none';
+            if (elements.projectList) elements.projectList.innerHTML = '';
+
+            if (typeof setActivePanelTab === 'function') {
+                setActivePanelTab('media');
+            }
             updateDurations();
+            if (typeof renderSessionManagerUI === 'function') {
+                renderSessionManagerUI();
+            }
             renderStoryboard();
             renderOverlayListUI();
             updateOverlayInspectorUI();
             updateUI();
+            updateSyncStatusDisplay('idle');
+
+            if (elements.progressBar) elements.progressBar.style.width = '0%';
+            if (elements.currentTimeDisplay) elements.currentTimeDisplay.textContent = '00:00.0';
             const ctx = elements.ctx;
-            ctx.fillStyle = '#0f1419';
-            ctx.fillRect(0, 0, elements.canvas.width, elements.canvas.height);
+            if (ctx && elements.canvas) {
+                ctx.fillStyle = '#0f1419';
+                ctx.fillRect(0, 0, elements.canvas.width, elements.canvas.height);
+            }
+        }
+
+        function resetEditorWorkspaceForAccountChange() {
+            resetEditorWorkspace({ keepStyle: false, markExplicitBlank: false });
         }
 
         function updateAuthHeaderUI() {
@@ -11700,6 +11979,13 @@
         async function autoRestoreLastActiveProjectIfEmpty() {
             if (startupAutoRestoreAttempted) return;
             if (state.images.length > 0 || state.projectId) return;
+            try {
+                if (localStorage.getItem(EXPLICIT_BLANK_WORKSPACE_KEY) === '1') {
+                    startupAutoRestoreAttempted = true;
+                    updateSyncStatusDisplay('idle');
+                    return;
+                }
+            } catch (e) {}
             startupAutoRestoreAttempted = true;
             try {
                 let targetId = null;
@@ -11805,22 +12091,50 @@
             const expLogout = document.getElementById('explicit-logout-btn');
             if (expLogout) expLogout.addEventListener('click', handleUserLogout);
 
+            const newProjectModalEl = document.getElementById('new-project-modal');
+            const newProjectUnsavedWarningEl = document.getElementById('new-project-unsaved-warning');
+            const closeNewProjectModalBtn = document.getElementById('close-new-project-modal-btn');
+            const cancelNewProjectBtn = document.getElementById('cancel-new-project-btn');
+            const newProjectFullResetBtn = document.getElementById('new-project-full-reset-btn');
+            const newProjectKeepStyleBtn = document.getElementById('new-project-keep-style-btn');
+
+            const closeNewProjectModal = () => {
+                if (newProjectModalEl) newProjectModalEl.style.display = 'none';
+            };
+
             if (elements.newBlankProjectBtn) {
                 elements.newBlankProjectBtn.addEventListener('click', () => {
-                    const clearLastActive = () => {
-                        try { localStorage.removeItem('fowi_last_active_project_id'); } catch (e) {}
-                    };
-                    if (state.images.length > 0 && state.hasUnsavedChanges) {
-                        showConfirm("저장하지 않은 편집 내용이 있습니다. 새 프로젝트를 시작하시겠습니까?", () => {
-                            clearLastActive();
-                            resetEditorWorkspaceForAccountChange();
-                            showToast("새 프로젝트 작업 공간이 준비되었습니다.");
-                        });
+                    if (newProjectModalEl) {
+                        if (newProjectUnsavedWarningEl) {
+                            const hasUnsaved = Boolean(state.images.length > 0 && state.hasUnsavedChanges);
+                            newProjectUnsavedWarningEl.classList.toggle('hidden', !hasUnsaved);
+                            newProjectUnsavedWarningEl.classList.toggle('flex', hasUnsaved);
+                        }
+                        newProjectModalEl.style.display = 'flex';
+                        if (window.lucide) lucide.createIcons();
                     } else {
-                        clearLastActive();
-                        resetEditorWorkspaceForAccountChange();
-                        showToast("새 프로젝트 작업 공간이 준비되었습니다.");
+                        resetEditorWorkspace({ keepStyle: false, markExplicitBlank: true });
+                        showToast("새 프로젝트가 완전 백지 상태로 준비되었습니다.");
                     }
+                });
+            }
+            if (closeNewProjectModalBtn) closeNewProjectModalBtn.addEventListener('click', closeNewProjectModal);
+            if (cancelNewProjectBtn) cancelNewProjectBtn.addEventListener('click', closeNewProjectModal);
+            if (newProjectModalEl) {
+                newProjectModalEl.addEventListener('click', (e) => {
+                    if (e.target === newProjectModalEl) closeNewProjectModal();
+                });
+            }
+            if (newProjectFullResetBtn) {
+                newProjectFullResetBtn.addEventListener('click', () => {
+                    resetEditorWorkspace({ keepStyle: false, markExplicitBlank: true });
+                    showToast("✨ 새 프로젝트가 완전 백지 상태로 초기화되었습니다.");
+                });
+            }
+            if (newProjectKeepStyleBtn) {
+                newProjectKeepStyleBtn.addEventListener('click', () => {
+                    resetEditorWorkspace({ keepStyle: true, markExplicitBlank: true });
+                    showToast("🎨 현재 테마·글씨체·자막 스타일을 유지한 채 새 프로젝트를 시작했습니다.");
                 });
             }
 
